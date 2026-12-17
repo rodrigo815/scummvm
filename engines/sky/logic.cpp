@@ -647,6 +647,7 @@ void Logic::choose() {
 
 	fnNoHuman(0, 0, 0); // kill mouse again
 
+	_skyScreen->clearChoices();
 	SkyEngine::_systemVars->systemFlags &= ~SF_CHOOSING; // restore save/restore
 
 	_compact->logic = L_SCRIPT; // and continue script
@@ -1741,6 +1742,7 @@ bool Logic::fnChooser(uint32 a, uint32 b, uint32 c) {
 	// setup the text questions to be clicked on
 	// read from TEXT1 until 0
 
+	_skyScreen->clearChoices();
 	SkyEngine::_systemVars->systemFlags |= SF_CHOOSING; // can't save/restore while choosing
 
 	_scriptVariables[THE_CHOSEN_ONE] = 0; // clear result
@@ -1753,26 +1755,22 @@ bool Logic::fnChooser(uint32 a, uint32 b, uint32 c) {
 
 		DisplayedText lowText = _skyText->lowTextManager(textNum, GAME_SCREEN_WIDTH, 0, 241, Graphics::kTextAlignStart);
 
-		uint8 *data = lowText.textData;
-
-		// stipple the text
-
-		uint32 size = ((DataFileHeader *)data)->s_height * ((DataFileHeader *)data)->s_width;
-		uint32 index = 0;
-		uint32 width = ((DataFileHeader *)data)->s_width;
-		uint32 height = ((DataFileHeader *)data)->s_height;
-
-		data += sizeof(DataFileHeader);
-
-		while (index < size) {
-			if (index % width <= 1)
-				index ^= 1; //index++;
-			if (!data[index])
-				data[index] = 1;
-			index += 2;
-		}
-
 		Compact *textCompact = _skyCompact->fetchCpt(lowText.compactNum);
+		const DataFileHeader *header = (const DataFileHeader *)lowText.textData;
+		const uint16 height = header->s_height;
+		if (_skyScreen->transparentChoices()) {
+			_skyScreen->registerChoice(textCompact);
+		} else {
+			// Original alternating background, starting at column 1 on the first row.
+			uint8 *data = lowText.textData + sizeof(DataFileHeader);
+			for (uint y = 0; y < height; ++y) {
+				for (uint x = 1 - (y & 1); x < header->s_width; x += 2) {
+					if (!data[x])
+						data[x] = 1;
+				}
+				data += header->s_width;
+			}
+		}
 
 		textCompact->getToFlag = (uint16)textNum;
 		textCompact->downFlag = (uint16)*p++; // get animation number

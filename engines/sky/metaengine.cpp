@@ -168,6 +168,18 @@ static const ExtraGuiOption skyExtraGuiOption = {
 const ExtraGuiOptions SkyMetaEngine::getExtraGuiOptions(const Common::String &target) const {
 	Common::String guiOptions;
 	ExtraGuiOptions options;
+#ifdef USE_RGB_COLOR
+	static const ExtraGuiOption transparentDialogue = {
+		_s("Transparent dialogue backgrounds"),
+		_s("Darken the scene behind dialogue choices by 50% instead of drawing a checkerboard"),
+		"sky_transparent_dialogue",
+		false,
+		0,
+		0
+	};
+	if (target.empty() || ConfMan.get("gameid", target) == "sky")
+		options.push_back(transparentDialogue);
+#endif
 
 	if (target.empty()) {
 		options.push_back(skyExtraGuiOption);

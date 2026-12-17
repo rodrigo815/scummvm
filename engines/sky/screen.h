@@ -24,6 +24,7 @@
 
 
 #include "common/scummsys.h"
+#include "common/array.h"
 #include "sky/skydefs.h"
 #include "sky/struc.h"
 
@@ -118,6 +119,10 @@ public:
 	void showGrid(uint8 *gridBuf);
 	Graphics::Surface _screen32;
 	Graphics::Surface _iconSurface;
+	bool transparentChoices() const { return !_shade.empty(); }
+	void clearChoices() { _choices.clear(); }
+	void registerChoice(const Compact *choice) { _choices.push_back(choice); }
+	void copyIndexedRect(const byte *src, int pitch, int x, int y, int w, int h, bool scene = false);
 	void renderFinalFrame();
 	void renderRect(const uint8 *buffer, uint16 x, uint16 y, uint16 width, uint16 height);
 	void renderControlPanel(uint8 *buffer);
@@ -164,6 +169,13 @@ protected:
 
 
 private:
+	Common::Array<const Compact *> _choices;
+	Common::Array<byte> _shade;
+	Common::Array<uint16> _visible;
+	uint32 _colors[2 * VGA_COLORS];
+	void applyPalette(const byte *pal, int count);
+	void presentRect(int x, int y, int w, int h);
+
 	OSystem *_system;
 	Disk *_skyDisk;
 	SkyCompact *_skyCompact;

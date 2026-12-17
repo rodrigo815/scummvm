@@ -783,7 +783,7 @@ bool Intro::nextPart(uint16 *&data) {
 		{
 			byte *screenBuf = _skyScreen->giveCurrent() + GAME_SCREEN_HEIGHT * GAME_SCREEN_WIDTH;
 			memset(screenBuf, 0, GAME_SCREEN_WIDTH * (FULL_SCREEN_HEIGHT - GAME_SCREEN_HEIGHT));
-			_system->copyRectToScreen(screenBuf, GAME_SCREEN_WIDTH, 0, GAME_SCREEN_HEIGHT, GAME_SCREEN_WIDTH, FULL_SCREEN_HEIGHT - GAME_SCREEN_HEIGHT);
+			_skyScreen->copyIndexedRect(screenBuf, GAME_SCREEN_WIDTH, 0, GAME_SCREEN_HEIGHT, GAME_SCREEN_WIDTH, FULL_SCREEN_HEIGHT - GAME_SCREEN_HEIGHT);
 			_system->updateScreen();
 		}
 		return true;
@@ -824,7 +824,7 @@ bool Intro::floppyScrollFlirt() {
 				vgaPtr += nrToDo;
 			} while (nrToDo == 255);
 		}
-		_system->copyRectToScreen(scrollPos, GAME_SCREEN_WIDTH, 0, 0, GAME_SCREEN_WIDTH, GAME_SCREEN_HEIGHT);
+		_skyScreen->copyIndexedRect(scrollPos, GAME_SCREEN_WIDTH, 0, 0, GAME_SCREEN_WIDTH, GAME_SCREEN_HEIGHT);
 		_system->updateScreen();
 		if (!escDelay(60))
 			doContinue = false;
@@ -896,7 +896,7 @@ void Intro::showTextBuf() {
 		saveBuf += width;
 	}
 	screenBuf = _skyScreen->giveCurrent() + y * GAME_SCREEN_WIDTH + x;
-	_system->copyRectToScreen(screenBuf, GAME_SCREEN_WIDTH, x, y, width, height);
+	_skyScreen->copyIndexedRect(screenBuf, GAME_SCREEN_WIDTH, x, y, width, height);
 }
 
 void Intro::restoreScreen() {
@@ -911,7 +911,7 @@ void Intro::restoreScreen() {
 		screenBuf += GAME_SCREEN_WIDTH;
 		saveBuf += width;
 	}
-	_system->copyRectToScreen(_saveBuf + sizeof(DataFileHeader), width, x, y, width, height);
+	_skyScreen->copyIndexedRect(_saveBuf + sizeof(DataFileHeader), width, x, y, width, height);
 }
 
 bool Intro::escDelay(uint32 msecs) {
