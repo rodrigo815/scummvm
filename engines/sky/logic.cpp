@@ -1758,7 +1758,7 @@ bool Logic::fnChooser(uint32 a, uint32 b, uint32 c) {
 		Compact *textCompact = _skyCompact->fetchCpt(lowText.compactNum);
 		const DataFileHeader *header = (const DataFileHeader *)lowText.textData;
 		const uint16 height = header->s_height;
-		if (_skyScreen->transparentChoices()) {
+		if (_skyScreen->deditherEnabled()) {
 			_skyScreen->registerChoice(textCompact);
 		} else {
 			// Original alternating background, starting at column 1 on the first row.

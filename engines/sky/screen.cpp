@@ -197,8 +197,7 @@ Screen::Screen(OSystem *pSystem, Disk *pDisk, SkyCompact *skyCompact) {
 
 	//set the palette
 	if (!SkyEngine::isIbass() && _screen32.format.bytesPerPixel == 4) {
-		_shade.resize(GAME_SCREEN_WIDTH * FULL_SCREEN_HEIGHT, 0);
-		_visible.resize(GAME_SCREEN_WIDTH * FULL_SCREEN_HEIGHT, 0);
+		_dedither.create(GAME_SCREEN_WIDTH, FULL_SCREEN_HEIGHT);
 	}
 	applyPalette(tmpPal, VGA_COLORS);
 	_currentPalette = 0;
@@ -289,37 +288,29 @@ void Screen::update32BitScreen(uint8 *overrideBuffer, uint16 x, uint16 y, uint16
 	}
 }
 
-// Retain the last displayed indices so fades can recolor even unchanged tiles.
-// Bit 8 selects the 50% black overlay. The game buffers stay fully indexed.
 void Screen::applyPalette(const byte *pal, int count) {
 	if (_screen32.format.bytesPerPixel == 1) {
 		_system->getPaletteManager()->setPalette(pal, 0, count);
 		return;
 	}
-	if (!transparentChoices())
+	if (!deditherEnabled())
 		return;
 
 	CursorMan.replaceCursorPalette(pal, 0, count);
-	for (int i = 0; i < count; ++i) {
-		const byte *p = pal + 3 * i;
-		_colors[i] = _screen32.format.RGBToColor(p[0], p[1], p[2]);
-		_colors[i + VGA_COLORS] = _screen32.format.RGBToColor(p[0] >> 1, p[1] >> 1, p[2] >> 1);
-	}
+	_dedither.setPalette(pal, 0, count);
 	presentRect(0, 0, GAME_SCREEN_WIDTH, FULL_SCREEN_HEIGHT);
 }
 
 void Screen::presentRect(int x, int y, int w, int h) {
 	for (int row = y; row < y + h; ++row) {
 		uint32 *dst = (uint32 *)_screen32.getBasePtr(x, row);
-		const uint16 *src = &_visible[row * GAME_SCREEN_WIDTH + x];
-		for (int col = 0; col < w; ++col)
-			dst[col] = _colors[src[col]];
+		_dedither.renderRow(dst, _screen32.format, x, row, w);
 	}
 	_system->copyRectToScreen(_screen32.getBasePtr(x, y), _screen32.pitch, x, y, w, h);
 }
 
 void Screen::copyIndexedRect(const byte *src, int pitch, int x, int y, int w, int h, bool scene) {
-	if (!transparentChoices()) {
+	if (!deditherEnabled()) {
 		_system->copyRectToScreen(src, pitch, x, y, w, h);
 		return;
 	}
@@ -328,12 +319,9 @@ void Screen::copyIndexedRect(const byte *src, int pitch, int x, int y, int w, in
 		return;
 	w = MIN<int>(w, GAME_SCREEN_WIDTH - x);
 	h = MIN<int>(h, FULL_SCREEN_HEIGHT - y);
-	for (int row = y; row < y + h; ++row) {
-		const int base = row * GAME_SCREEN_WIDTH + x;
-		for (int col = 0; col < w; ++col)
-			_visible[base + col] = src[col] + (scene && _shade[base + col] ? VGA_COLORS : 0);
-		src += pitch;
-	}
+	if (w <= 0 || h <= 0)
+		return;
+	_dedither.capture(src, pitch, x, y, w, h, scene);
 	presentRect(x, y, w, h);
 }
 
@@ -873,8 +861,7 @@ void Screen::processSequence() {
 //- sprites.asm routines
 
 void Screen::spriteEngine() {
-	if (transparentChoices())
-		memset(&_shade[0], 0, _shade.size());
+	_dedither.beginFrame();
 	doSprites(BACK);
 	sortSprites();
 	doSprites(FORE);
@@ -1064,16 +1051,13 @@ void Screen::drawSprite(uint8 *spriteInfo, Compact *sprCompact) {
 		}
 	}
 	for (uint16 cnty = 0; cnty < _sprHeight; cnty++) {
-		byte *shade = transparentChoices() ? &_shade[screenPtr - _currentScreen] : nullptr;
-		for (uint16 cntx = 0; cntx < _sprWidth; cntx++) {
-			const byte pixel = spriteData[cntx + _maskX1];
-			if (pixel) {
-				screenPtr[cntx] = pixel;
-				if (shade)
-					shade[cntx] = 0;
-			} else if (choice) {
-				shade[cntx] = 1;
-			}
+		const byte *ink = spriteData + _maskX1;
+		// The original chooser stipples palette index 1 over the scene.
+		if (deditherEnabled())
+			_dedither.markSpan(_sprX, _sprY + cnty, ink, _sprWidth, 0, choice ? 1 : -1);
+		for (uint16 cntx = 0; cntx < _sprWidth; ++cntx) {
+			if (ink[cntx])
+				screenPtr[cntx] = ink[cntx];
 		}
 		spriteData += _sprWidth + _maskX2 + _maskX1;
 		screenPtr += GAME_SCREEN_WIDTH;

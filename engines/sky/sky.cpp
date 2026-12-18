@@ -381,7 +381,8 @@ Common::Error SkyEngine::init() {
 		Graphics::PixelFormat format(4, 8, 8, 8, 8, 24, 16, 8, 0);
 		initGraphics(320, 200, &format);
 #ifdef USE_RGB_COLOR
-	} else if (ConfMan.hasKey("sky_transparent_dialogue") && ConfMan.getBool("sky_transparent_dialogue")) {
+	} else if (ConfMan.hasKey("dedither") ? ConfMan.getBool("dedither") :
+	           (ConfMan.hasKey("sky_transparent_dialogue") && ConfMan.getBool("sky_transparent_dialogue"))) {
 		// initGraphics falls back to the original indexed mode if neither format is supported.
 		Common::List<Graphics::PixelFormat> formats;
 		formats.push_back(Graphics::PixelFormat(4, 8, 8, 8, 8, 0, 8, 16, 24));

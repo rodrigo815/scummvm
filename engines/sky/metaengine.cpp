@@ -169,16 +169,23 @@ const ExtraGuiOptions SkyMetaEngine::getExtraGuiOptions(const Common::String &ta
 	Common::String guiOptions;
 	ExtraGuiOptions options;
 #ifdef USE_RGB_COLOR
-	static const ExtraGuiOption transparentDialogue = {
-		_s("Transparent dialogue backgrounds"),
-		_s("Darken the scene behind dialogue choices by 50% instead of drawing a checkerboard"),
-		"sky_transparent_dialogue",
+	ExtraGuiOption dedither = {
+		_s("Dedither supported graphics"),
+		_s("Blend the checkerboard behind dialogue choices. Other scene details and text stay intact."),
+		"dedither",
 		false,
 		0,
 		0
 	};
-	if (target.empty() || ConfMan.get("gameid", target) == "sky")
-		options.push_back(transparentDialogue);
+	if (target.empty() || ConfMan.get("gameid", target) == "sky") {
+		if (!target.empty()) {
+			if (ConfMan.hasKey("dedither", Common::ConfigManager::kApplicationDomain))
+				dedither.defaultState = ConfMan.getBool("dedither", Common::ConfigManager::kApplicationDomain);
+			else if (ConfMan.hasKey("sky_transparent_dialogue", target) || ConfMan.hasKey("sky_transparent_dialogue", Common::ConfigManager::kApplicationDomain))
+				dedither.defaultState = ConfMan.getBool("sky_transparent_dialogue", target);
+		}
+		options.push_back(dedither);
+	}
 #endif
 
 	if (target.empty()) {

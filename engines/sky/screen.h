@@ -28,6 +28,7 @@
 #include "sky/skydefs.h"
 #include "sky/struc.h"
 
+#include "graphics/dedither.h"
 #include "graphics/surface.h"
 
 class OSystem;
@@ -119,7 +120,7 @@ public:
 	void showGrid(uint8 *gridBuf);
 	Graphics::Surface _screen32;
 	Graphics::Surface _iconSurface;
-	bool transparentChoices() const { return !_shade.empty(); }
+	bool deditherEnabled() const { return _dedither.enabled(); }
 	void clearChoices() { _choices.clear(); }
 	void registerChoice(const Compact *choice) { _choices.push_back(choice); }
 	void copyIndexedRect(const byte *src, int pitch, int x, int y, int w, int h, bool scene = false);
@@ -170,9 +171,7 @@ protected:
 
 private:
 	Common::Array<const Compact *> _choices;
-	Common::Array<byte> _shade;
-	Common::Array<uint16> _visible;
-	uint32 _colors[2 * VGA_COLORS];
+	Graphics::IndexedDedither _dedither;
 	void applyPalette(const byte *pal, int count);
 	void presentRect(int x, int y, int w, int h);
 
