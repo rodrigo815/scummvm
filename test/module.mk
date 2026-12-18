@@ -11,6 +11,7 @@ TESTS        := $(srcdir)/test/common/*.h \
 	$(srcdir)/test/audio/*.h \
 	$(srcdir)/test/math/*.h \
 	$(srcdir)/test/image/*.h
+TESTS += $(srcdir)/test/graphics/dedither.h
 TEST_LIBS    :=
 
 ifdef POSIX
