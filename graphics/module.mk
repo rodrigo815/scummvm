@@ -9,6 +9,7 @@ MODULE_OBJS := \
 	blit/blit-scale.o \
 	color_quantizer.o \
 	cursorman.o \
+	dedither.o \
 	dirtyrects.o \
 	font.o \
 	fontman.o \
