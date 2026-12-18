@@ -72,4 +72,48 @@ public:
 		image.renderRow(dst, fmt, 3, 2, 1);
 		TS_ASSERT_EQUALS(dst[0], fmt.RGBToColor(0, 200, 0));
 	}
+
+	void test_16_and_32bit_outputs() {
+		Graphics::IndexedDedither image;
+		const Graphics::PixelFormat rgb565(2, 5, 6, 5, 0, 11, 5, 0, 0);
+		const Graphics::PixelFormat rgba8888(4, 8, 8, 8, 8, 24, 16, 8, 0);
+		const byte palette[] = {0, 0, 0, 255, 255, 255, 248, 252, 248};
+		const byte background[] = {0, 0};
+		const byte scene[] = {1, 2};
+		uint16 dst16[3] = {0xbeef, 0xbeef, 0xbeef};
+		uint32 dst32[3] = {0xdeadbeef, 0xdeadbeef, 0xdeadbeef};
+		image.create(2, 1);
+		image.setPalette(palette, 0, 3);
+		image.markSpan(0, 0, background, 2, 0, 0);
+		image.capture(scene, 2, 0, 0, 2, 1, true);
+		image.renderRow(dst16, rgb565, 0, 0, 2);
+		image.renderRow(dst32, rgba8888, 0, 0, 2);
+		TS_ASSERT_EQUALS(dst16[0], rgb565.RGBToColor(127, 127, 127));
+		TS_ASSERT_EQUALS(dst16[1], rgb565.RGBToColor(124, 126, 124));
+		TS_ASSERT_EQUALS(dst16[2], 0xbeef);
+		TS_ASSERT_EQUALS(dst32[0], rgba8888.RGBToColor(127, 127, 127));
+		TS_ASSERT_EQUALS(dst32[1], rgba8888.RGBToColor(124, 126, 124));
+		TS_ASSERT_EQUALS(dst32[2], 0xdeadbeefU);
+	}
+
+	void test_bottom_up_source_and_recreate() {
+		Graphics::IndexedDedither image;
+		const Graphics::PixelFormat fmt(4, 8, 8, 8, 8, 16, 8, 0, 24);
+		const byte palette[] = {0, 0, 0, 10, 20, 30, 50, 60, 70};
+		const byte rows[] = {2, 2, 1, 1};
+		uint32 dst[2];
+		image.create(3, 3);
+		image.setPalette(palette, 0, 3);
+		// Start at the last row and walk upwards, as copyRectToScreen allows.
+		image.capture(rows + 2, -2, 1, 1, 2, 2, false);
+		image.renderRow(dst, fmt, 1, 1, 2);
+		TS_ASSERT_EQUALS(dst[0], fmt.RGBToColor(10, 20, 30));
+		image.renderRow(dst, fmt, 1, 2, 2);
+		TS_ASSERT_EQUALS(dst[1], fmt.RGBToColor(50, 60, 70));
+		image.create(2, 1);
+		TS_ASSERT(image.enabled());
+		image.renderRow(dst, fmt, 0, 0, 2);
+		TS_ASSERT_EQUALS(dst[0], fmt.RGBToColor(0, 0, 0));
+		TS_ASSERT_EQUALS(dst[1], fmt.RGBToColor(0, 0, 0));
+	}
 };
