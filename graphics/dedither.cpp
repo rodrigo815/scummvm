@@ -57,8 +57,9 @@ void IndexedDedither::capture(const byte *src, int pitch, uint x, uint y, uint w
 	assert(x <= _width && w <= _width - x && y <= _height && h <= _height - y);
 	for (uint row = 0; row < h; ++row) {
 		const uint base = (y + row) * _width + x;
+		const byte *line = src + (int)row * pitch;
 		for (uint col = 0; col < w; ++col) {
-			const byte index = src[row * pitch + col];
+			const byte index = line[col];
 			const uint16 other = _partners[base + col];
 			const byte partner = useMask && other < 256 ? other : index;
 			_pairs[base + col] = index | (partner << 8);
@@ -66,14 +67,18 @@ void IndexedDedither::capture(const byte *src, int pitch, uint x, uint y, uint w
 	}
 }
 
-void IndexedDedither::renderRow(uint32 *dst, const PixelFormat &format, uint x, uint y, uint width) const {
-	assert(format.bytesPerPixel == 4);
+void IndexedDedither::renderRow(void *dst, const PixelFormat &format, uint x, uint y, uint width) const {
+	assert(format.bytesPerPixel == 2 || format.bytesPerPixel == 4);
 	assert(y < _height && x <= _width && width <= _width - x);
 	for (uint i = 0; i < width; ++i) {
 		const uint16 pair = _pairs[y * _width + x + i];
 		const byte *a = _palette + 3 * (pair & 255);
 		const byte *b = _palette + 3 * (pair >> 8);
-		dst[i] = format.RGBToColor((a[0] + b[0]) >> 1, (a[1] + b[1]) >> 1, (a[2] + b[2]) >> 1);
+		const uint32 color = format.RGBToColor((a[0] + b[0]) >> 1, (a[1] + b[1]) >> 1, (a[2] + b[2]) >> 1);
+		if (format.bytesPerPixel == 2)
+			((uint16 *)dst)[i] = color;
+		else
+			((uint32 *)dst)[i] = color;
 	}
 }
 

@@ -48,8 +48,10 @@ public:
 
 	// The palette can change independently of the retained frame.
 	void setPalette(const byte *rgb, uint first, uint count);
+	const byte *getPalette() const { return _palette; }
 	void capture(const byte *src, int pitch, uint x, uint y, uint w, uint h, bool useMask);
-	void renderRow(uint32 *dst, const PixelFormat &format, uint x, uint y, uint width) const;
+	// The output format must use 2 or 4 bytes per pixel.
+	void renderRow(void *dst, const PixelFormat &format, uint x, uint y, uint width) const;
 
 private:
 	uint _width = 0;
