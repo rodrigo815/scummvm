@@ -121,7 +121,7 @@ public:
 	Graphics::Surface _screen32;
 	Graphics::Surface _iconSurface;
 	bool deditherEnabled() const { return _dedither.enabled(); }
-	void clearChoices() { _choices.clear(); }
+	void clearChoices() { _choices.clear(); _dedither.beginFrame(); }
 	void registerChoice(const Compact *choice) { _choices.push_back(choice); }
 	void copyIndexedRect(const byte *src, int pitch, int x, int y, int w, int h, bool scene = false);
 	void renderFinalFrame();

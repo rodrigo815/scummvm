@@ -196,7 +196,7 @@ Screen::Screen(OSystem *pSystem, Disk *pDisk, SkyCompact *skyCompact) {
 	}
 
 	//set the palette
-	if (!SkyEngine::isIbass() && _screen32.format.bytesPerPixel == 4) {
+	if (!SkyEngine::isIbass() && (_screen32.format.bytesPerPixel == 2 || _screen32.format.bytesPerPixel == 4)) {
 		_dedither.create(GAME_SCREEN_WIDTH, FULL_SCREEN_HEIGHT);
 	}
 	applyPalette(tmpPal, VGA_COLORS);
@@ -296,16 +296,15 @@ void Screen::applyPalette(const byte *pal, int count) {
 	if (!deditherEnabled())
 		return;
 
-	CursorMan.replaceCursorPalette(pal, 0, count);
 	_dedither.setPalette(pal, 0, count);
+	// The cursor shared the hardware palette in indexed mode
+	CursorMan.replaceCursorPalette(_dedither.getPalette(), 0, VGA_COLORS);
 	presentRect(0, 0, GAME_SCREEN_WIDTH, FULL_SCREEN_HEIGHT);
 }
 
 void Screen::presentRect(int x, int y, int w, int h) {
-	for (int row = y; row < y + h; ++row) {
-		uint32 *dst = (uint32 *)_screen32.getBasePtr(x, row);
-		_dedither.renderRow(dst, _screen32.format, x, row, w);
-	}
+	for (int row = y; row < y + h; ++row)
+		_dedither.renderRow(_screen32.getBasePtr(x, row), _screen32.format, x, row, w);
 	_system->copyRectToScreen(_screen32.getBasePtr(x, y), _screen32.pitch, x, y, w, h);
 }
 

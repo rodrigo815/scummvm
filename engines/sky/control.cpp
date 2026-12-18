@@ -2549,6 +2549,7 @@ void Control::restartGame() {
 		SkyEngine::_systemVars->_seenScreen[i] = false;
 
 	_skyScreen->forceRefresh();
+	_skyScreen->clearChoices();
 
 	memset(_skyScreen->giveCurrent(), 0, GAME_SCREEN_WIDTH * FULL_SCREEN_HEIGHT);
 	_skyScreen->showScreen(_skyScreen->giveCurrent());

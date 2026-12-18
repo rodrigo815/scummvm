@@ -1755,20 +1755,29 @@ bool Logic::fnChooser(uint32 a, uint32 b, uint32 c) {
 
 		DisplayedText lowText = _skyText->lowTextManager(textNum, GAME_SCREEN_WIDTH, 0, 241, Graphics::kTextAlignStart);
 
+		uint8 *data = lowText.textData;
+
+		// stipple the text
+
+		uint32 size = ((DataFileHeader *)data)->s_height * ((DataFileHeader *)data)->s_width;
+		uint32 index = 0;
+		uint32 width = ((DataFileHeader *)data)->s_width;
+		uint32 height = ((DataFileHeader *)data)->s_height;
+
+		data += sizeof(DataFileHeader);
+
 		Compact *textCompact = _skyCompact->fetchCpt(lowText.compactNum);
-		const DataFileHeader *header = (const DataFileHeader *)lowText.textData;
-		const uint16 height = header->s_height;
+
 		if (_skyScreen->deditherEnabled()) {
+			// The screen blends the background instead
 			_skyScreen->registerChoice(textCompact);
 		} else {
-			// Original alternating background, starting at column 1 on the first row.
-			uint8 *data = lowText.textData + sizeof(DataFileHeader);
-			for (uint y = 0; y < height; ++y) {
-				for (uint x = 1 - (y & 1); x < header->s_width; x += 2) {
-					if (!data[x])
-						data[x] = 1;
-				}
-				data += header->s_width;
+			while (index < size) {
+				if (index % width <= 1)
+					index ^= 1; //index++;
+				if (!data[index])
+					data[index] = 1;
+				index += 2;
 			}
 		}
 

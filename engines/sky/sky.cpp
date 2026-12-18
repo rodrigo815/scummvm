@@ -383,11 +383,17 @@ Common::Error SkyEngine::init() {
 #ifdef USE_RGB_COLOR
 	} else if (ConfMan.hasKey("dedither") ? ConfMan.getBool("dedither") :
 	           (ConfMan.hasKey("sky_transparent_dialogue") && ConfMan.getBool("sky_transparent_dialogue"))) {
-		// initGraphics falls back to the original indexed mode if neither format is supported.
-		Common::List<Graphics::PixelFormat> formats;
-		formats.push_back(Graphics::PixelFormat(4, 8, 8, 8, 8, 0, 8, 16, 24));
-		formats.push_back(Graphics::PixelFormat(4, 8, 8, 8, 8, 16, 8, 0, 24));
-		initGraphics(320, 200, formats);
+		// Use the backend's preferred 16 or 32-bit mode, or keep the original indexed mode.
+		Graphics::PixelFormat format = Graphics::PixelFormat::createFormatCLUT8();
+		for (const Graphics::PixelFormat &supported : _system->getSupportedFormats()) {
+			if (supported.bytesPerPixel == 2 || supported.bytesPerPixel == 4) {
+				format = supported;
+				break;
+			}
+		}
+		if (format.isCLUT8())
+			warning("Dedithering needs a 16 or 32-bit screen mode, which this backend does not provide");
+		initGraphics(320, 200, &format);
 #endif
 	} else {
 		initGraphics(320, 200);
